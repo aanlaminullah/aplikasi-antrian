@@ -8,31 +8,43 @@ use Carbon\Carbon;
 
 class MonitorDisplay extends Component
 {
-    public $lastCalledId = null; // Menyimpan ID antrian terakhir yang dipanggil
+    // Kita ganti pelacakan ID dengan pelacakan TIMESTAMP (Waktu)
+    // Ini menyimpan string waktu terakhir kali audio berbunyi (contoh: "2025-12-25 10:00:00")
+    public $lastAudioTimestamp = null;
 
     public function render()
     {
         $today = Carbon::today();
 
-        // 1. Ambil antrian yang sedang dipanggil (display utama)
+        // 1. Ambil antrian status 'calling' yang paling update (Sorting DESC berdasarkan waktu update)
+        // Ini akan mengambil A001 jika A002 sudah di-complete.
         $currentQueue = Queue::with('category')
             ->where('status', 'calling')
             ->whereDate('updated_at', $today)
             ->orderBy('updated_at', 'desc')
             ->first();
 
-        // 2. Logika Trigger Audio (Hanya jika ID berubah)
-        if ($currentQueue && $currentQueue->id !== $this->lastCalledId) {
-            $this->lastCalledId = $currentQueue->id;
+        // 2. Logika Audio Pintar
+        if ($currentQueue) {
+            // Ambil timestamp antrian yang didapat dari DB
+            $queueTimestamp = $currentQueue->updated_at->toDateTimeString();
 
-            // Dispatch event ke Browser untuk Text-to-Speech
-            $this->dispatch(
-                'play-audio',
-                text: "Nomor antrian, " . $currentQueue->full_number . ", silakan menuju loket " . $currentQueue->counter_number
-            );
+            // Cek: Apakah timestamp antrian ini LEBIH BARU dari audio terakhir yang kita mainkan?
+            // Jika $this->lastAudioTimestamp masih null, anggap ini baru.
+            if ($this->lastAudioTimestamp === null || $queueTimestamp > $this->lastAudioTimestamp) {
+
+                // Simpan timestamp ini agar tidak bunyi lagi di polling berikutnya
+                $this->lastAudioTimestamp = $queueTimestamp;
+
+                // Mainkan Suara
+                $this->dispatch(
+                    'play-audio',
+                    text: "Nomor antrian, " . $currentQueue->full_number . ", silakan menuju loket " . $currentQueue->counter_number
+                );
+            }
         }
 
-        // 3. Data Loket 1-5
+        // 3. Data List Loket 1-5 (Tetap sama)
         $counters = [];
         for ($i = 1; $i <= 5; $i++) {
             $counters[] = [
