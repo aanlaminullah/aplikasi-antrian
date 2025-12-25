@@ -51,14 +51,14 @@ class QueueController extends Controller
         });
 
         // Redirect kembali dengan pesan sukses / data tiket untuk diprint
-        return redirect()->back()->with('success', [
-            'number' => $queue->full_number, // Menggunakan accessor dari Model Queue (misal A-001)
+        return redirect()->back()->with('new_ticket', [
+            'number' => $queue->full_number,
             'category' => $queue->category->name,
             'time' => $queue->created_at->format('H:i'),
             'waiting_count' => Queue::where('category_id', $categoryId)
                 ->where('status', 'waiting')
                 ->whereDate('created_at', Carbon::today())
-                ->count() - 1 // Dikurang 1 (diri sendiri)
+                ->count() - 1
         ]);
     }
 

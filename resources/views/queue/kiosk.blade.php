@@ -19,13 +19,15 @@
             </p>
         </div>
 
-        @if (session('success'))
+        @if (session('new_ticket'))
             <div class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
                 <div class="bg-white p-8 rounded-2xl text-center max-w-sm w-full mx-4">
                     <h2 class="text-2xl font-bold text-slate-800 mb-2">Nomor Antrian Anda</h2>
-                    <div class="text-6xl font-black text-blue-600 my-4">{{ session('success')['number'] }}</div>
-                    <p class="text-slate-500 mb-6">Layanan: {{ session('success')['category'] }}<br>Sisa Antrian:
-                        {{ session('success')['waiting_count'] }} org</p>
+                    <div class="text-6xl font-black text-blue-600 my-4">{{ session('new_ticket')['number'] }}</div>
+                    <p class="text-slate-500 mb-6">
+                        Layanan: {{ session('new_ticket')['category'] }}<br>
+                        Sisa Antrian: {{ session('new_ticket')['waiting_count'] }} org
+                    </p>
                     <button onclick="window.location.href='{{ route('queue.index') }}'"
                         class="bg-blue-600 text-white w-full py-3 rounded-xl font-bold hover:bg-blue-700">Tutup</button>
                 </div>

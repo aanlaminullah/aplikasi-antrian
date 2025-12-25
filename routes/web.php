@@ -1,20 +1,20 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-
 use App\Http\Controllers\QueueController;
-use App\Http\Controllers\TellerController;
+// Import Component Livewire
+use App\Livewire\MonitorDisplay;
+use App\Livewire\TellerControl;
 
-// Halaman Ambil Antrian (Kiosk)
+// Halaman Kiosk (Tetap pakai Controller biasa karena hanya Form Submit)
 Route::get('/', [QueueController::class, 'index'])->name('queue.index');
 Route::post('/queue', [QueueController::class, 'store'])->name('queue.store');
 
-// Halaman Monitor
-Route::get('/monitor', [QueueController::class, 'monitor'])->name('queue.monitor');
+// Halaman Monitor (Gunakan Livewire)
+Route::get('/monitor', MonitorDisplay::class)->name('queue.monitor');
 
-// Group Route untuk Teller
+// Halaman Teller (Gunakan Livewire)
 Route::prefix('teller')->name('teller.')->group(function () {
-    Route::get('/', [TellerController::class, 'index'])->name('index');
-    Route::post('/call', [TellerController::class, 'callNext'])->name('call');
-    Route::post('/complete', [TellerController::class, 'complete'])->name('complete');
+    // Route langsung ke component Livewire
+    Route::get('/', TellerControl::class)->name('index');
 });
