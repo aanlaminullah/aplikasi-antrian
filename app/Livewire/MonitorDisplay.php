@@ -2,9 +2,10 @@
 
 namespace App\Livewire;
 
-use Livewire\Component;
-use App\Models\Queue;
 use Carbon\Carbon;
+use App\Models\Queue;
+use App\Models\Counter;
+use Livewire\Component;
 
 class MonitorDisplay extends Component
 {
@@ -45,17 +46,21 @@ class MonitorDisplay extends Component
         }
 
         // 3. Data List Loket 1-5 (Tetap sama)
-        $counters = [];
-        for ($i = 1; $i <= 5; $i++) {
-            $counters[] = [
-                'counter_number' => $i,
-                'queue' => Queue::with('category')
-                    ->where('counter_number', $i)
-                    ->where('status', 'calling')
-                    ->whereDate('updated_at', $today)
-                    ->first()
+        $counters = Counter::orderBy('counter_number', 'asc')->get()->map(function ($counter) use ($today) {
+
+            // Cari antrian yang sedang dipanggil di counter ini
+            $activeQueue = Queue::with('category')
+                ->where('counter_number', $counter->counter_number)
+                ->where('status', 'calling')
+                ->whereDate('updated_at', $today)
+                ->first();
+
+            return [
+                'counter_number' => $counter->counter_number,
+                'status' => $counter->status, // status: open, busy, break, closed
+                'queue' => $activeQueue
             ];
-        }
+        });
 
         // 4. Statistik
         $remaining = Queue::where('status', 'waiting')->whereDate('created_at', $today)->count();

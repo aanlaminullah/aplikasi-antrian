@@ -1,0 +1,80 @@
+1. Halaman Kiosk (Pengambilan Antrian)
+Ini adalah antarmuka untuk nasabah/pasien mengambil nomor.
+
+Multi-Layanan Dinamis: Tombol layanan (Kategori) diambil langsung dari database. Jika Anda menambahkan kategori baru di database, tombol akan otomatis muncul.
++1
+
+
+Nomor Antrian "Cantik": Format nomor menggabungkan Kode Kategori dan Angka (contoh: A-001, B-005).
+
+
+Reset Harian Otomatis: Nomor antrian akan kembali ke 1 setiap berganti hari (memanfaatkan pengecekan Carbon::today()).
+
+
+Tiket Pop-up: Setelah ambil antrian, muncul overlay berisi Nomor Antrian, Jenis Layanan, dan Info Sisa Antrian yang harus ditunggu .
+
+
+Proteksi Double Booking: Menggunakan lockForUpdate() dan Database Transaction untuk mencegah dua orang mendapatkan nomor yang sama jika menekan tombol berbarengan.
+
+2. Halaman Monitor (Display TV)
+Halaman ini menggunakan Livewire untuk update otomatis tanpa refresh (Real-time).
+
+
+Real-time Polling: Data di layar diperbarui otomatis setiap 2 detik (wire:poll.2000ms).
+
+
+Display Utama: Menampilkan nomor antrian yang paling baru dipanggil beserta tujuan loketnya dengan ukuran font besar .
+
+Smart Voice Announcement (TTS):
+
+Menggunakan Browser Text-to-Speech (Bahasa Indonesia) untuk membacakan nomor .
+
+Logika "Anti-Spam": Suara hanya berbunyi jika ada panggilan baru atau tombol recall ditekan. Tidak akan berbunyi berulang-ulang saat layar refresh sendiri (menggunakan logika Timestamp) .
+
+
+Daftar Status Loket: Menampilkan status terkini dari Loket 1 sampai 5 di sisi kanan layar .
+
+
+Statistik Antrian: Menampilkan jumlah "Sisa Antrian" (Waiting) dan "Total Antrian Hari Ini" .
+
+
+Running Text: Teks berjalan di bagian bawah layar untuk informasi/pengumuman instansi.
+
+3. Panel Petugas (Teller Control)
+Halaman kendali untuk petugas loket (menggunakan Livewire).
+
+
+Pilih Posisi Loket: Petugas bisa memilih mereka duduk di Loket berapa (1-5) melalui dropdown, dan panel akan menyesuaikan.
+
+Tombol Kontrol Utama:
+
+
+Panggil Berikutnya: Menyelesaikan antrian saat ini dan memanggil antrian status waiting berikutnya berdasarkan urutan masuk (FIFO).
++1
+
+
+Selesai Saja: Menyelesaikan antrian tanpa memanggil orang baru (berguna saat mau istirahat).
++1
+
+
+Panggil Ulang (Recall): Tombol khusus (yang baru kita tambahkan) untuk membunyikan kembali suara panggilan di Monitor jika nasabah tidak dengar.
++1
+
+Info Real-time:
+
+Melihat siapa yang sedang dilayani saat ini.
+
+Indikator jumlah sisa antrian menunggu.
+
+
+Daftar Waiting List: Preview 5 antrian berikutnya yang akan masuk, lengkap dengan kode dan jam ambil antrian.
++1
+
+4. Infrastruktur & Backend
+Single Page Application (SPA) Feel: Berkat Livewire, perpindahan status di Monitor dan Teller terasa instan tanpa reload halaman putih.
+
+
+Database Relasional: Menggunakan tabel queues yang berelasi dengan categories.
+
+
+Clean Code Architecture: Logika business dipisah antara Controller (untuk Kiosk) dan Livewire Components (untuk fitur interaktif Monitor/Teller).

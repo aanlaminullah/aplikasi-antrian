@@ -4,31 +4,53 @@ namespace App\Livewire;
 
 use Livewire\Component;
 use App\Models\Queue;
+use App\Models\Counter; // Import Model Counter
 use Carbon\Carbon;
-use Illuminate\Http\Request;
 
 class TellerControl extends Component
 {
-    public $counterNumber = 1; // Default Loket 1
+    public $counterNumber = 1;
+    public $counterStatus = 'closed'; // Variable untuk status aktif
 
-    // Mengambil parameter dari URL (query string ?counter=2)
     public function mount()
     {
         $this->counterNumber = request()->query('counter', 1);
+        $this->refreshStatus();
     }
 
-    // Aksi: Panggil Antrian Berikutnya
+    // Ambil status terkini dari DB
+    public function refreshStatus()
+    {
+        $c = Counter::where('counter_number', $this->counterNumber)->first();
+        $this->counterStatus = $c ? $c->status : 'closed';
+    }
+
+    // Fungsi ganti status manual (Klik Tombol)
+    public function setStatus($status)
+    {
+        Counter::where('counter_number', $this->counterNumber)
+            ->update(['status' => $status]);
+        $this->counterStatus = $status;
+    }
+
+    // Update dropdown ganti loket
+    public function updatedCounterNumber()
+    {
+        $this->refreshStatus(); // Refresh status saat ganti loket
+        return redirect()->route('teller.index', ['counter' => $this->counterNumber]);
+    }
+
     public function callNext()
     {
         $today = Carbon::today();
 
-        // 1. Selesaikan antrian sebelumnya di loket ini
+        // 1. Selesaikan antrian lama
         Queue::where('counter_number', $this->counterNumber)
             ->where('status', 'calling')
             ->whereDate('created_at', $today)
             ->update(['status' => 'completed']);
 
-        // 2. Cari antrian waiting berikutnya (FIFO)
+        // 2. Cari antrian baru
         $nextQueue = Queue::where('status', 'waiting')
             ->whereDate('created_at', $today)
             ->orderBy('id', 'asc')
@@ -40,14 +62,17 @@ class TellerControl extends Component
                 'counter_number' => $this->counterNumber
             ]);
 
-            // Opsional: Kirim notifikasi flash message (tetap di halaman yang sama)
+            // OTOMATIS: Set status loket jadi BUSY
+            $this->setStatus('busy');
+
             session()->flash('success', 'Memanggil ' . $nextQueue->full_number);
         } else {
+            // Jika tidak ada antrian, kembalikan ke OPEN
+            $this->setStatus('open');
             session()->flash('error', 'Tidak ada antrian menunggu.');
         }
     }
 
-    // Aksi: Selesaikan Antrian (Tanpa panggil baru)
     public function complete()
     {
         Queue::where('counter_number', $this->counterNumber)
@@ -55,19 +80,15 @@ class TellerControl extends Component
             ->whereDate('created_at', Carbon::today())
             ->update(['status' => 'completed']);
 
+        // OTOMATIS: Set status loket jadi OPEN (Tersedia) setelah selesai
+        $this->setStatus('open');
+
         session()->flash('success', 'Antrian diselesaikan.');
     }
 
-    // Aksi: Panggil Ulang (Trigger suara lagi di monitor)
+    // ... (method recall tetap sama) ...
     public function recall()
     {
-        // Fitur tambahan: Ubah updated_at agar Monitor mendeteksi perubahan "waktu" 
-        // dan memicu ulang suara jika logikanya memantau timestamp, 
-        // atau cukup biarkan status calling. 
-        // Untuk logic MonitorDisplay di atas yang memantau ID, 
-        // kita bisa men-tweak sedikit di Monitor atau membiarkan tombol ini
-        // hanya untuk refresh status di DB.
-
         $today = Carbon::today();
         $current = Queue::where('counter_number', $this->counterNumber)
             ->where('status', 'calling')
@@ -75,35 +96,28 @@ class TellerControl extends Component
             ->first();
 
         if ($current) {
-            $current->touch(); // Update timestamp updated_at
+            $current->touch();
+            // Pastikan status tetap busy
+            $this->setStatus('busy');
             session()->flash('success', 'Memanggil ulang ' . $current->full_number);
         }
     }
 
-    // Aksi: Ganti Loket (Dropdown)
-    public function updatedCounterNumber()
-    {
-        // Redirect agar URL berubah (opsional, tapi bagus untuk bookmark)
-        return redirect()->route('teller.index', ['counter' => $this->counterNumber]);
-    }
-
     public function render()
     {
+        // ... (Kode render sama seperti sebelumnya) ...
         $today = Carbon::today();
 
-        // Data yang sedang dilayani
         $currentServing = Queue::with('category')
             ->where('counter_number', $this->counterNumber)
             ->where('status', 'calling')
             ->whereDate('created_at', $today)
             ->first();
 
-        // Sisa antrian
         $waitingCount = Queue::where('status', 'waiting')
             ->whereDate('created_at', $today)
             ->count();
 
-        // List Waiting
         $waitingList = Queue::with('category')
             ->where('status', 'waiting')
             ->whereDate('created_at', $today)

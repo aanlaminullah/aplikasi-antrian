@@ -51,7 +51,7 @@ class QueueController extends Controller
         });
 
         // Redirect kembali dengan pesan sukses / data tiket untuk diprint
-        return redirect()->back()->with('new_ticket', [
+        return redirect()->route('queue.index')->with('new_ticket', [
             'number' => $queue->full_number,
             'category' => $queue->category->name,
             'time' => $queue->created_at->format('H:i'),

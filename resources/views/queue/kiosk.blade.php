@@ -36,12 +36,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             @foreach ($categories as $category)
-                <form action="{{ route('queue.store') }}" method="POST" class="h-full">
+                <form action="{{ route('queue.store') }}" method="POST" class="h-full" onsubmit="return disableButton(this)">
                     @csrf
                     <input type="hidden" name="category_id" value="{{ $category->id }}">
 
                     <button type="submit"
-                        class="w-full h-full bg-white hover:bg-yellow-50 transition-all p-8 rounded-3xl shadow-2xl border-b-8 border-yellow-400 group text-left">
+                        class="w-full h-full bg-white hover:bg-yellow-50 transition-all p-8 rounded-3xl shadow-2xl border-b-8 border-yellow-400 group text-left relative overflow-hidden">
                         <div class="flex justify-between items-start mb-6">
                             <div
                                 class="bg-blue-100 text-blue-700 w-16 h-16 rounded-2xl flex items-center justify-center text-3xl font-bold group-hover:scale-110 transition-transform">
@@ -55,6 +55,13 @@
                         <p class="text-slate-500">
                             Antrian untuk layanan {{ $category->name }}
                         </p>
+                        <!-- Loading Overlay -->
+                        <div class="absolute inset-0 bg-gray-50 bg-opacity-90 flex items-center justify-center translate-y-full transition-transform duration-300 loading-overlay">
+                            <div class="flex flex-col items-center">
+                                <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-2"></div>
+                                <span class="text-blue-600 font-bold">Memproses...</span>
+                            </div>
+                        </div>
                     </button>
                 </form>
             @endforeach
@@ -64,6 +71,26 @@
             &copy; 2025 SmartQueue System - Professional Service
         </div>
     </div>
+
+    <script>
+        function disableButton(form) {
+            const button = form.querySelector('button[type="submit"]');
+            const overlay = button.querySelector('.loading-overlay');
+
+            if (button.disabled) {
+                return false;
+            }
+
+            // Disable button
+            button.disabled = true;
+            button.classList.add('cursor-not-allowed');
+
+            // Show overlay
+            overlay.classList.remove('translate-y-full');
+
+            return true;
+        }
+    </script>
 </body>
 
 </html>
